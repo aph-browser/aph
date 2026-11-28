@@ -432,6 +432,32 @@ def wipe_caches(profile: Path) -> list[str]:
     return removed
 
 
+def retire_legacy_user_js(profile: Path) -> bool:
+    """Retire legacy seeded user.js from the profile.
+
+    Aph bundles default preferences directly into omni.ja (defaults/preferences/firefox.js).
+    An old generated user.js in the profile clobbers prefs.js on every startup,
+    reverting about:config and palette settings.
+    """
+    user_js = profile / "user.js"
+    if not user_js.is_file():
+        return False
+    try:
+        header = user_js.read_text(encoding="utf-8", errors="ignore")[:300]
+        if "Seed-once defaults" in header or "GENERATED" in header:
+            bak = profile / "user.js.legacy.bak"
+            if not bak.exists():
+                shutil.copy2(user_js, bak)
+            user_js.unlink()
+            print(
+                f"Retired legacy {user_js.name} (backed up as {bak.name}); defaults now live in omni.ja"
+            )
+            return True
+    except OSError as e:
+        print(f"Warning: could not retire legacy user.js: {e}", file=sys.stderr)
+    return False
+
+
 DAILY_FLAGS = ("--daily", "--local")
 
 
@@ -477,6 +503,7 @@ def main() -> None:
     # profile is live; its next cold launch captures the settled files.
     if not profile_locked(profile):
         prepare_session_state(profile)
+        retire_legacy_user_js(profile)
 
     # Auto-merge enterprise policies & extensions
     merge_policies(root)

@@ -273,3 +273,31 @@ def test_ensure_rebranded_watches_default_prefs_and_html() -> None:
     dev_text = (root / "scripts" / "dev.py").read_text(encoding="utf-8")
     assert 'root / "config" / "default-prefs.js"' in dev_text
     assert '.rglob("*.html")' in dev_text
+
+
+def test_retire_legacy_user_js(tmp_path: Path) -> None:
+    from scripts.dev import retire_legacy_user_js
+
+    profile = tmp_path / "profile"
+    profile.mkdir()
+
+    # 1. Missing user.js
+    assert retire_legacy_user_js(profile) is False
+
+    # 2. Custom user.js without legacy header (should be preserved)
+    user_js = profile / "user.js"
+    user_js.write_text('user_pref("custom.pref", 123);\n', encoding="utf-8")
+    assert retire_legacy_user_js(profile) is False
+    assert user_js.is_file()
+
+    # 3. Legacy generated user.js (should be backed up and removed)
+    user_js.write_text(
+        "// GENERATED — do not edit by hand. Edit config/user-overrides.js\n"
+        "// Seed-once defaults: copied into a profile on first launch only\n"
+        'user_pref("aph.unload.staleMin", 30);\n',
+        encoding="utf-8",
+    )
+    assert retire_legacy_user_js(profile) is True
+    assert not user_js.exists()
+    assert (profile / "user.js.legacy.bak").is_file()
+    assert "aph.unload.staleMin" in (profile / "user.js.legacy.bak").read_text(encoding="utf-8")
