@@ -9,9 +9,7 @@
   // bindings. Pills are native <button>s (platform keyboard + screen
   // reader support, index/icon glyph only — tab counts live in
   // tooltips/titles and the palette, never as badge chrome) with the
-  // Aph key inline beside them opening the single merged Aph menu. Horizontal-tabs mode has
-  // no strip: the nav-bar switcher (#aph-ws-nav-switcher) is the
-  // readout there — exactly one readout at a time.
+  // Aph key inline beside them opening the single merged Aph menu.
   // Anchor: #vertical-tabs (light-DOM box projected into sidebar-main's
   // tabstrip slot, above the tools area). Horizontal-tabs mode leaves
   // #sidebar-container hidden, so the dock skips itself (horizontal
@@ -1113,29 +1111,28 @@
     } catch (e) {}
   }
 
+  function ensurePopupMenu(id, onShowing) {
+    let menu = document.getElementById?.(id) || null;
+    if (menu) {
+      return menu;
+    }
+    const set = document.getElementById?.("mainPopupSet") || null;
+    if (!set?.appendChild) {
+      return null;
+    }
+    menu =
+      typeof document.createXULElement === "function"
+        ? document.createXULElement("menupopup")
+        : document.createElement("menupopup");
+    menu.id = id;
+    menu.addEventListener?.("popupshowing", onShowing);
+    set.appendChild(menu);
+    return menu;
+  }
+
   function ensureAphMenu() {
     try {
-      let menu = aphMenu();
-      if (menu) {
-        return menu;
-      }
-      const set =
-        typeof document.getElementById === "function"
-          ? document.getElementById("mainPopupSet")
-          : null;
-      if (!set || typeof set.appendChild !== "function") {
-        return null;
-      }
-      menu =
-        typeof document.createXULElement === "function"
-          ? document.createXULElement("menupopup")
-          : document.createElement("menupopup");
-      menu.id = APH_MENU_ID;
-      if (typeof menu.addEventListener === "function") {
-        menu.addEventListener("popupshowing", onAphMenuShowing);
-      }
-      set.appendChild(menu);
-      return menu;
+      return ensurePopupMenu(APH_MENU_ID, onAphMenuShowing);
     } catch (e) {
       return null;
     }
@@ -1603,27 +1600,7 @@
 
   function ensureDockMenu() {
     try {
-      let menu = dockMenu();
-      if (menu) {
-        return menu;
-      }
-      const set =
-        typeof document.getElementById === "function"
-          ? document.getElementById("mainPopupSet")
-          : null;
-      if (!set || typeof set.appendChild !== "function") {
-        return null;
-      }
-      menu =
-        typeof document.createXULElement === "function"
-          ? document.createXULElement("menupopup")
-          : document.createElement("menupopup");
-      menu.id = DOCK_MENU_ID;
-      if (typeof menu.addEventListener === "function") {
-        menu.addEventListener("popupshowing", onDockMenuShowing);
-      }
-      set.appendChild(menu);
-      return menu;
+      return ensurePopupMenu(DOCK_MENU_ID, onDockMenuShowing);
     } catch (e) {
       return null;
     }
@@ -1637,73 +1614,57 @@
   // and tab-drag mode are never hijacked. Threshold + cooldown keep
   // smooth-scroll devices to one switch per gesture beat.
   let dockWheelAcc = 0;
+  let stripSwipeAcc = 0;
   let dockWheelLast = 0;
   const DOCK_WHEEL_THRESHOLD = 60;
   const DOCK_WHEEL_COOLDOWN_MS = 250;
 
+  function wheelAxes(e) {
+    const scale = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 400 : 1;
+    return {
+      dx: (Number(e.deltaX) || 0) * scale,
+      dy: (Number(e.deltaY) || 0) * scale,
+    };
+  }
+
+  // Accumulate one wheel magnitude; a direction flip starts a fresh
+  // gesture. Returns the direction to cycle (+1/-1) once the threshold
+  // clears and the shared cooldown has elapsed, else 0 (accumulator is
+  // banked either way, matching the old per-handler sums).
+  function wheelCycleDirection(acc, mag) {
+    if ((acc > 0) !== (mag > 0)) {
+      acc = 0;
+    }
+    acc += mag;
+    if (Math.abs(acc) < DOCK_WHEEL_THRESHOLD) {
+      return { acc, dir: 0 };
+    }
+    const now = Date.now();
+    if (now - dockWheelLast < DOCK_WHEEL_COOLDOWN_MS) {
+      return { acc, dir: 0 };
+    }
+    dockWheelLast = now;
+    return { acc: 0, dir: mag > 0 ? 1 : -1 };
+  }
+
   function onDockWheel(e) {
     try {
-      if (!e || dockDragActive) {
+      if (!e || dockDragActive || e.ctrlKey || e.metaKey) {
         return;
       }
-      try {
-        if (e.ctrlKey || e.metaKey) {
-          return;
-        }
-      } catch (err) {}
-      let dx = 0;
-      let dy = 0;
-      try {
-        dx = Number(e.deltaX) || 0;
-        dy = Number(e.deltaY) || 0;
-        if (e.deltaMode === 1) {
-          dx *= 40;
-          dy *= 40;
-        } else if (e.deltaMode === 2) {
-          dx *= 400;
-          dy *= 400;
-        }
-      } catch (err) {
-        return;
-      }
+      const { dx, dy } = wheelAxes(e);
       const mag = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
       if (!mag) {
         return;
       }
-      // Direction flip starts a fresh gesture (no fighting the spring).
-      try {
-        if ((dockWheelAcc > 0) !== (mag > 0)) {
-          dockWheelAcc = 0;
-        }
-      } catch (err) {}
-      dockWheelAcc += mag;
-      if (Math.abs(dockWheelAcc) < DOCK_WHEEL_THRESHOLD) {
+      const step = wheelCycleDirection(dockWheelAcc, mag);
+      dockWheelAcc = step.acc;
+      if (!step.dir) {
         return;
       }
-      let now = 0;
-      try {
-        now = Date.now();
-      } catch (err) {}
-      if (now - dockWheelLast < DOCK_WHEEL_COOLDOWN_MS) {
-        return;
-      }
-      dockWheelLast = now;
-      dockWheelAcc = 0;
-      try {
-        if (typeof e.preventDefault === "function") {
-          e.preventDefault();
-        }
-      } catch (err) {}
-      try {
-        if (typeof e.stopPropagation === "function") {
-          e.stopPropagation();
-        }
-      } catch (err) {}
-      try {
-        if (typeof cycleWorkspace === "function") {
-          cycleWorkspace(mag > 0 ? 1 : -1);
-        }
-      } catch (err) {}
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      cycleWorkspace?.(step.dir);
     } catch (e) {}
   }
 
@@ -1714,75 +1675,27 @@
   // Wheel events from the dock bubble up here too — the dock handler
   // owns those (and stops them on switch), so dock-originated events
   // are ignored by target as well as by propagation.
-  let stripSwipeAcc = 0;
-
   function onStripSwipe(e) {
     try {
-      if (!e || dockDragActive) {
+      if (!e || dockDragActive || e.ctrlKey || e.metaKey) {
         return;
       }
-      try {
-        if (e.ctrlKey || e.metaKey) {
-          return;
-        }
-      } catch (err) {}
-      try {
-        if (
-          e.target &&
-          typeof e.target.closest === "function" &&
-          e.target.closest("#" + DOCK_ID)
-        ) {
-          return;
-        }
-      } catch (err) {}
-      let dx = 0;
-      let dy = 0;
-      try {
-        dx = Number(e.deltaX) || 0;
-        dy = Number(e.deltaY) || 0;
-        if (e.deltaMode === 1) {
-          dx *= 40;
-          dy *= 40;
-        } else if (e.deltaMode === 2) {
-          dx *= 400;
-          dy *= 400;
-        }
-      } catch (err) {
+      if (e.target?.closest?.("#" + DOCK_ID)) {
         return;
       }
+      const { dx, dy } = wheelAxes(e);
       // Horizontal-dominant only: vertical belongs to the tab list.
       if (!dx || Math.abs(dx) < Math.abs(dy)) {
         stripSwipeAcc = 0;
         return;
       }
-      try {
-        if ((stripSwipeAcc > 0) !== (dx > 0)) {
-          stripSwipeAcc = 0;
-        }
-      } catch (err) {}
-      stripSwipeAcc += dx;
-      if (Math.abs(stripSwipeAcc) < DOCK_WHEEL_THRESHOLD) {
+      const step = wheelCycleDirection(stripSwipeAcc, dx);
+      stripSwipeAcc = step.acc;
+      if (!step.dir) {
         return;
       }
-      let now = 0;
-      try {
-        now = Date.now();
-      } catch (err) {}
-      if (now - dockWheelLast < DOCK_WHEEL_COOLDOWN_MS) {
-        return;
-      }
-      dockWheelLast = now;
-      stripSwipeAcc = 0;
-      try {
-        if (typeof e.preventDefault === "function") {
-          e.preventDefault();
-        }
-      } catch (err) {}
-      try {
-        if (typeof cycleWorkspace === "function") {
-          cycleWorkspace(dx > 0 ? 1 : -1);
-        }
-      } catch (err) {}
+      e.preventDefault?.();
+      cycleWorkspace?.(step.dir);
     } catch (e) {}
   }
 
@@ -1955,7 +1868,7 @@
     }
   }
 
-  function onDockDragEnd(e) {
+  function onDockDragEnd() {
     // A drop during a live tab drag only records dockPendingDrop (strip
     // session still active). Now the session has unwound — execute the move
     // against a settled strip, then collapse the drag UI.
@@ -1984,6 +1897,10 @@
       dockDragGroup = null;
       dockDragActive = false;
       dockPendingDrop = null;
+      if (dockPulseTimer) {
+        clearTimeout(dockPulseTimer);
+        dockPulseTimer = null;
+      }
     } catch (e) {}
 
     try {

@@ -498,28 +498,37 @@ describe("sidebar footer toggle", () => {
       "command-palette.js",
       sb2,
       'window.addEventListener("keydown", onKey, true);',
-      "window.__aphTest = { allItems };"
+      "window.__aphTest = { allItems, aphSettingsView };"
     );
     return { api: sb2.window.__aphTest, writes };
   }
 
-  it("hides by default (no Services means Show command)", () => {
-    const row = T.allItems("sidebar footer").find((r) => r.title.endsWith("Sidebar Footer (Off)"));
-    assert.ok(row, "footer toggle command exists");
-    assert.equal(row.title, "○ Sidebar Footer (Off)");
+  const footerRow = (env) =>
+    env.api.aphSettingsView().items().find((r) => r.title.includes("Sidebar Settings Footer"));
+
+  it("hides by default (absent Services pref means Hidden row)", () => {
+    const row = footerRow(footerSandbox(true));
+    assert.ok(row, "footer toggle lives in Aph Settings…");
+    assert.equal(row.title, "○ Sidebar Settings Footer: Hidden");
     assert.equal(row.keepOpen, true);
+    // No duplicate root-level toggle.
+    assert.equal(
+      footerSandbox(true).api.allItems("sidebar footer").some((r) => r.title.endsWith("Sidebar Footer (Off)")),
+      false
+    );
+    void T;
   });
 
   it("titles follow the pref and running flips it", () => {
     const shown = footerSandbox(false);
-    const hideRow = shown.api.allItems("sidebar footer").find((r) => r.title.endsWith("Sidebar Footer (On)"));
-    assert.equal(hideRow.title, "✓ Sidebar Footer (On)");
+    const hideRow = footerRow(shown);
+    assert.equal(hideRow.title, "✓ Sidebar Settings Footer: Visible");
     assert.doesNotThrow(() => hideRow.run());
     assert.deepEqual(shown.writes, [["aph.sidebar.hideFooter", true]]);
 
     const hidden = footerSandbox(true);
-    const showRow = hidden.api.allItems("sidebar footer").find((r) => r.title.endsWith("Sidebar Footer (Off)"));
-    assert.equal(showRow.title, "○ Sidebar Footer (Off)");
+    const showRow = footerRow(hidden);
+    assert.equal(showRow.title, "○ Sidebar Settings Footer: Hidden");
     assert.doesNotThrow(() => showRow.run());
     assert.deepEqual(hidden.writes, [["aph.sidebar.hideFooter", false]]);
   });
@@ -1179,16 +1188,26 @@ describe("phase 1: search-over-weak-fuzzy, drill-down stack, and ws dots", () =>
       "window.__aphTest = { allItems, getItems: () => items, getStack: () => viewStack };"
     );
     const api = sbTheme.window.__aphTest;
-    const themeCmd = api.allItems("switch theme").find((r) => r.title === "Switch Theme…");
-    assert.ok(themeCmd, "Switch Theme… command exists");
-    themeCmd.run();
-    assert.equal(api.getStack().length, 1, "pushed theme view onto stack");
+    // Theme picking lives in Aph Settings… (no duplicate root command).
+    assert.equal(
+      api.allItems("switch theme").some((r) => r.title === "Switch Theme…"),
+      false,
+      "no root Switch Theme… duplicate"
+    );
+    const settingsCmd = api.allItems("aph settings").find((r) => r.title === "Aph Settings…");
+    assert.ok(settingsCmd, "Aph Settings… command exists");
+    settingsCmd.run();
+    assert.equal(api.getStack().length, 1, "pushed settings view onto stack");
+    const themeRow = api.getItems().find((r) => r.title.includes("Theme Preset"));
+    assert.ok(themeRow, "Theme Preset row exists in settings");
+    themeRow.run();
+    assert.equal(api.getStack().length, 2, "pushed theme picker onto settings");
     assert.ok(api.getItems().some((r) => r.title.includes("Midnight")));
     const onKey = keyHandlers[0];
     onKey({ key: "ArrowDown", preventDefault() {}, stopPropagation() {} });
     assert.ok(calls.length > 0, "live preview updated preset on ArrowDown");
     onKey({ key: "Escape", preventDefault() {}, stopPropagation() {} });
-    assert.equal(api.getStack().length, 0, "popped theme view on Escape");
+    assert.equal(api.getStack().length, 1, "popped theme picker back to settings on Escape");
     assert.equal(curPreset, "midnight", "reverted theme preset on Escape");
   });
 

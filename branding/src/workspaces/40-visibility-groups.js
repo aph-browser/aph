@@ -342,8 +342,6 @@
   // A <tab-group> renders its label regardless of member visibility, so hide
   // the element itself when it holds no target tabs. Collapse is group-level
   // CSS, untouched here, so groups never expand as a side effect.
-  // Space folders (77) repaint on the same pass: every entry that converges
-  // group headers converges folder headers too, so no new listener exists.
   function syncGroupHeaders(target) {
     let groups = [];
     try {

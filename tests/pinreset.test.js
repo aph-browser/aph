@@ -124,8 +124,8 @@ function makeEnv() {
   let sel = null;
   const menu = {
     appendChild(el) { menuKids.push(el); },
-    // Prod stacks listeners (pinreset + starred both watch popupshowing);
-    // the mock must too.
+    // The workspaces bundle installs one dispatcher listener for
+    // #tabContextMenu; keep the mock listener-capable.
     addEventListener(t, fn) { (menuHandlers[t] ||= []).push(fn); },
     removeEventListener(t, fn) {
       menuHandlers[t] = (menuHandlers[t] || []).filter((f) => f !== fn);
@@ -168,7 +168,8 @@ function closeEvent(tab, detail) {
 }
 
 function popupEvent(env, tab) {
-  return { currentTarget: env.menu, target: { triggerNode: { tab } } };
+  env.menu.triggerNode = { tab };
+  return { currentTarget: env.menu, target: env.menu };
 }
 
 describe("pinned-tab URLs", () => {

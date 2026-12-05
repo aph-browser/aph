@@ -54,11 +54,6 @@
   --aph-font-chrome: "Inter", system-ui, "Segoe UI", Roboto, "Noto Sans",
     Ubuntu, Cantarell, sans-serif;
   font-family: var(--aph-font-chrome) !important;
-  /* Committed-transition easing (workspace switch): quartic-out —
-     explosive start, soft landing. Unique to chrome (not in tokens):
-     easing alone in `animation-timing-function:` never parses as a
-     delay, so one source of truth is safe here. */
-  --aph-motion-enter-ease: cubic-bezier(0.3, 1.2, 0.4, 1);
   /* Workspace accent default: Blue so unstamped windows read alive
      in-palette. Per-workspace §21 retunes it; tokens.css owns the
      --aph-ws-1..16 stops this aliases. Reads the color stop directly
@@ -1368,11 +1363,11 @@ menulist#ContentSelectDropdown > menupopup > :is(menuitem, menucaption):not([_mo
   --aph-voice: var(--aph-ws-accent);
   /* Hairline follows the accent: quiet presence (~8% accent, 12% ink)
      so the floating card and boundaries stay crisp neutral diamond glass
-     with a whisper of the living workspace prism. */
+     with a whisper of the living workspace prism. Nested mix keeps the
+     combined 20% alpha while `color-mix()` stays a two-color function. */
   --aph-hairline: color-mix(
     in oklab,
-    var(--aph-ws-accent) 8%,
-    var(--aph-ink, #e8e8ec) 12%,
+    color-mix(in oklab, var(--aph-ws-accent) 40%, var(--aph-ink, #e8e8ec)) 20%,
     transparent
   );
 }

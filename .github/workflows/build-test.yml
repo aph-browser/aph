@@ -35,6 +35,11 @@ jobs:
       - name: Build browser bundles
         run: python scripts/build_assets.py
 
+      # Sources share one IIFE scope per bundle, so lint the shipped
+      # concatenation (per-file oxlint false-positives cross-file refs).
+      - name: JS lint (oxlint on bundles)
+        run: npx --yes oxlint@0.15.11 branding/workspaces.js branding/command-palette.js
+
       - name: Python unit tests
         run: python -m pytest tests_py/ -q
 

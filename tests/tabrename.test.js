@@ -208,7 +208,8 @@ describe("tab rename menu + prompt", () => {
     const show = env.menuHandlers["popupshowing"];
     assert.ok(show);
     const node = { closest: (s) => (s === "tab" ? t : null) };
-    show({ currentTarget: env.menu, target: { triggerNode: node } });
+    env.menu.triggerNode = node;
+    show({ currentTarget: env.menu, target: env.menu });
     assert.ok(env.xulCreated.includes("menuitem"));
     assert.equal(env.menuKids.length, 1);
     assert.equal(env.menuKids[0].attrs.label, "Rename Tab…");

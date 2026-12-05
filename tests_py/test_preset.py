@@ -23,7 +23,6 @@ LADDER = (
     "--aph-raised",
     "--aph-ink",
     "--aph-ink-dim",
-    "--aph-ink-faint",
     "--aph-line",
 )
 

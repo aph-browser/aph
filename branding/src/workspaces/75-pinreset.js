@@ -185,7 +185,11 @@
 
   function onPinMenuShowing(e) {
     try {
-      const menu = (e && (e.currentTarget || e.target)) || null;
+      // Nested menupopups bubble popupshowing; only build on the menu itself.
+      if (!e || e.target !== e.currentTarget) {
+        return;
+      }
+      const menu = e.currentTarget;
       if (!menu || typeof menu.appendChild !== "function") {
         return;
       }
@@ -239,9 +243,13 @@
       }
     } catch (e) {}
     try {
-      const menu = document.getElementById("tabContextMenu");
-      if (menu) {
-        menu.removeEventListener("popupshowing", onPinMenuShowing);
+      if (typeof unregisterTabMenuHandler === "function") {
+        unregisterTabMenuHandler(onPinMenuShowing);
+      } else {
+        const menu = document.getElementById("tabContextMenu");
+        if (menu) {
+          menu.removeEventListener("popupshowing", onPinMenuShowing);
+        }
       }
     } catch (e) {}
   }
@@ -255,9 +263,13 @@
       gBrowser.tabContainer.addEventListener("TabUnpinned", onPinChanged);
     } catch (e) {}
     try {
-      const menu = document.getElementById("tabContextMenu");
-      if (menu && typeof menu.addEventListener === "function") {
-        menu.addEventListener("popupshowing", onPinMenuShowing);
+      if (typeof registerTabMenuHandler === "function") {
+        registerTabMenuHandler(onPinMenuShowing);
+      } else {
+        const menu = document.getElementById("tabContextMenu");
+        if (menu && typeof menu.addEventListener === "function") {
+          menu.addEventListener("popupshowing", onPinMenuShowing);
+        }
       }
     } catch (e) {}
     try {

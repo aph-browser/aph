@@ -100,12 +100,6 @@
     } catch (e) {}
     origBrowserOpenTab = null;
     try {
-      if (wsPulseTimer) {
-        clearTimeout(wsPulseTimer);
-        wsPulseTimer = null;
-      }
-    } catch (e) {}
-    try {
       if (typeof gBrowser !== "undefined" &&
         gBrowser &&
         typeof gBrowser.removeTabsProgressListener === "function"

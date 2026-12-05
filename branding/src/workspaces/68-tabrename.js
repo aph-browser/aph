@@ -215,7 +215,11 @@
 
   function onTabMenuShowing(e) {
     try {
-      const menu = document.getElementById("tabContextMenu");
+      // Nested menupopups bubble popupshowing; only build on the menu itself.
+      if (!e || e.target !== e.currentTarget) {
+        return;
+      }
+      const menu = e.currentTarget;
       if (!menu) return;
       if (tabRenameMenuItem?.parentNode) {
         tabRenameMenuItem.remove();
@@ -247,9 +251,13 @@
       gBrowser.tabContainer.removeEventListener("dblclick", onTabDblClick);
     } catch (e) {}
     try {
-      const menu = document.getElementById("tabContextMenu");
-      if (menu) {
-        menu.removeEventListener("popupshowing", onTabMenuShowing);
+      if (typeof unregisterTabMenuHandler === "function") {
+        unregisterTabMenuHandler(onTabMenuShowing);
+      } else {
+        const menu = document.getElementById("tabContextMenu");
+        if (menu) {
+          menu.removeEventListener("popupshowing", onTabMenuShowing);
+        }
       }
     } catch (e) {}
     try {
@@ -270,9 +278,13 @@
       gBrowser.tabContainer.addEventListener("dblclick", onTabDblClick);
     } catch (e) {}
     try {
-      const menu = document.getElementById("tabContextMenu");
-      if (menu && typeof menu.addEventListener === "function") {
-        menu.addEventListener("popupshowing", onTabMenuShowing);
+      if (typeof registerTabMenuHandler === "function") {
+        registerTabMenuHandler(onTabMenuShowing);
+      } else {
+        const menu = document.getElementById("tabContextMenu");
+        if (menu && typeof menu.addEventListener === "function") {
+          menu.addEventListener("popupshowing", onTabMenuShowing);
+        }
       }
     } catch (e) {}
     try {

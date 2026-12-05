@@ -5,7 +5,7 @@ tags it needs in ``browser.xhtml``, how to handle already-shipped entries,
 and which new entries to append (browser omni only — gated on the presence
 of ``browser.xhtml``).
 
-``PatchCounts`` replaces the legacy 16-tuple so call sites stay readable
+``PatchCounts`` replaces the legacy tuple so call sites stay readable
 while the on-disk log format keeps its historical field order via
 :meth:`PatchCounts.as_tuple`.
 """

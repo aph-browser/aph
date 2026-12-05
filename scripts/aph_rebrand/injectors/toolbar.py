@@ -31,7 +31,7 @@ ships it. A shipped ``CustomizableUI.sys.mjs`` without the anchor means
 Mozilla moved the code — ``just rebrand`` errors instead of shipping a
 silently unpatched build. Entries without that filename (synthetic test
 jars, the browser omni.ja) are untouched. Verification is via the raise,
-not ``PatchCounts`` (whose 16-tuple log shape is frozen for CI).
+not ``PatchCounts`` (whose log shape is frozen for CI).
 """
 
 from __future__ import annotations

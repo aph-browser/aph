@@ -1611,20 +1611,6 @@
           typeof pushView === "function" &&
           pushView(unloadCandidatesView(api)),
       },
-      ...(typeof window !== "undefined" &&
-      window.AphThemePreset &&
-      typeof window.AphThemePreset.setThemePreset === "function"
-        ? [
-            {
-              title: "Switch Theme…",
-              hint: "",
-              sub: "Auto, Midnight, Paper, Nord, Mocha, Espresso (live preview)",
-              keepOpen: true,
-              run: () =>
-                typeof pushView === "function" && pushView(switchThemeView()),
-            },
-          ]
-        : []),
       {
         title: "Copy Workspace Tabs as Markdown",
         hint: "",
@@ -1644,69 +1630,6 @@
         run: () => {
           try {
             gBrowser.duplicateTab(gBrowser.selectedTab);
-          } catch (e) {}
-        },
-      },
-      {
-        // Toggle state prefix convention (✓/○): state visible without
-        // running anything. Applies to every Show/Hide toggle row.
-        title:
-          typeof sidebarFooterHidden === "function" && !sidebarFooterHidden()
-            ? "✓ Sidebar Footer (On)"
-            : "○ Sidebar Footer (Off)",
-        hint: "",
-        sub: "Sidebar settings gear · hidden by default · flips aph.sidebar.hideFooter",
-        keepOpen: true,
-        run: () => {
-          try {
-            if (
-              typeof Services !== "undefined" &&
-              Services &&
-              Services.prefs &&
-              typeof Services.prefs.setBoolPref === "function"
-            ) {
-              let cur = true;
-              try {
-                if (typeof sidebarFooterHidden === "function") {
-                  cur = sidebarFooterHidden();
-                }
-              } catch (e) {}
-              Services.prefs.setBoolPref(SIDEBAR_FOOTER_PREF, !cur);
-            }
-          } catch (e) {}
-          // Repaint so the row title flips Show ↔ Hide (otherwise the
-          // toggle looks dead: palette stays open with a stale title).
-          try {
-            if (typeof render === "function" && input) {
-              render(input.value);
-            }
-          } catch (e) {}
-        },
-      },
-      {
-        title: (() => {
-          try {
-            const w = ws();
-            if (w && typeof w.getAutohideSidebar === "function" && w.getAutohideSidebar()) {
-              return "✓ Auto-Hide Sidebar (On)";
-            }
-          } catch (e) {}
-          return "○ Auto-Hide Sidebar (Off)";
-        })(),
-        hint: "Ctrl+\\",
-        sub: "Collapse sidebar off-screen until hovered · Peek on left edge",
-        keepOpen: true,
-        run: () => {
-          try {
-            const w = ws();
-            if (w && typeof w.toggleAutohideSidebar === "function") {
-              w.toggleAutohideSidebar();
-            }
-          } catch (e) {}
-          try {
-            if (typeof render === "function" && input) {
-              render(input.value);
-            }
           } catch (e) {}
         },
       },

@@ -208,7 +208,6 @@
         return 0;
       }
       // Whole-group preservation mirrors the local send rule.
-      const movingSet = new Set(moving);
       let preserved = null;
       try {
         preserved = preservedSendGroups(moving);
@@ -532,7 +531,6 @@
   }
 
   function collectGroupFamily(baseTabs) {
-    const out = [];
     const seen = new Set();
     try {
       const groups = new Set();

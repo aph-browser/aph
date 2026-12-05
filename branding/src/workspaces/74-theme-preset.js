@@ -9,6 +9,7 @@
   const THEME_PRESET_PREF = "aph.theme.preset";
   const THEME_PRESET_ATTR = "data-aph-preset";
   const THEME_PRESETS = ["midnight", "paper", "nord", "mocha", "espresso"];
+  let themePresetObserver = null;
 
   function getThemePreset() {
     try {

@@ -27,66 +27,42 @@
 
   // Stock entry point present (pinned Firefox 157 ships the engine).
   function nativeSplitAvailable() {
-    try {
-      return !!(gBrowser && typeof gBrowser.addTabSplitView === "function");
-    } catch (e) {
-      return false;
-    }
+    return typeof gBrowser?.addTabSplitView === "function";
   }
 
   // Stock default is on (pinned-build firefox.js); unreadable prefs read
   // as on — function presence above is the real gate.
   function splitPrefOn() {
     try {
-      if (
-        Services &&
-        Services.prefs &&
-        typeof Services.prefs.getBoolPref === "function"
-      ) {
-        return !!Services.prefs.getBoolPref(SPLIT_PREF, true);
-      }
-    } catch (e) {}
-    return true;
+      return Services?.prefs?.getBoolPref?.(SPLIT_PREF, true) ?? true;
+    } catch (e) {
+      return true;
+    }
   }
 
   function readSplitLastViewed(tab) {
     try {
-      if (SessionStore && typeof SessionStore.getCustomTabValue === "function") {
-        const v = SessionStore.getCustomTabValue(tab, SPLIT_LAST_VIEWED_KEY);
-        const n = typeof v === "string" || typeof v === "number" ? Number(v) : NaN;
-        if (Number.isFinite(n) && n > 0) {
-          return n;
-        }
-      }
-    } catch (e) {}
-    return 0;
+      const n = Number(SessionStore.getCustomTabValue(tab, SPLIT_LAST_VIEWED_KEY));
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    } catch (e) {
+      return 0;
+    }
   }
 
   function selectedSplitView() {
-    try {
-      const sel =
-        (gBrowser && gBrowser.selectedTab) || null;
-      return (sel && sel.splitview) || null;
-    } catch (e) {
-      return null;
-    }
+    return gBrowser?.selectedTab?.splitview || null;
   }
 
   // Every live split wrapper in this window (unique). Wrappers die with
   // their last tab (native MutationObserver), so this never goes stale.
   function collectSplitViews() {
     const out = [];
-    try {
-      const tabs = Array.from((gBrowser && gBrowser.tabs) || []);
-      for (const t of tabs) {
-        try {
-          const w = t && t.splitview;
-          if (w && out.indexOf(w) === -1) {
-            out.push(w);
-          }
-        } catch (e) {}
+    for (const t of Array.from(gBrowser?.tabs || [])) {
+      const w = t?.splitview;
+      if (w && !out.includes(w)) {
+        out.push(w);
       }
-    } catch (e) {}
+    }
     return out;
   }
 
@@ -105,15 +81,11 @@
   // dissolved (console callers can confirm what ran).
   function dissolveSplitsForSwitch() {
     let n = 0;
-    try {
-      for (const w of collectSplitViews()) {
-        try {
-          if (unsplitWrapper(w, "aph_switch")) {
-            n++;
-          }
-        } catch (e) {}
+    for (const w of collectSplitViews()) {
+      if (unsplitWrapper(w, "aph_switch")) {
+        n++;
       }
-    } catch (e) {}
+    }
     return n;
   }
 
@@ -123,40 +95,17 @@
     let n = 0;
     try {
       const targets = new Set();
-      try {
-        for (const t of tabs || []) {
-          if (t && !t.closing) {
-            targets.add(t);
-          }
+      for (const t of tabs || []) {
+        if (t && !t.closing) {
+          targets.add(t);
         }
-      } catch (e) {}
+      }
       if (!targets.size) {
         return 0;
       }
-      const seen = [];
-      try {
-        const all = Array.from((gBrowser && gBrowser.tabs) || []);
-        for (const t of all) {
-          try {
-            const w = t && t.splitview;
-            if (w && seen.indexOf(w) === -1) {
-              seen.push(w);
-            }
-          } catch (e) {}
-        }
-      } catch (e) {}
-      for (const w of seen) {
-        let touches = false;
-        try {
-          const members = (w.tabs || []).filter((t) => t);
-          touches = members.some((t) => targets.has(t));
-        } catch (e) {}
-        if (touches) {
-          try {
-            if (unsplitWrapper(w, "aph_send")) {
-              n++;
-            }
-          } catch (e) {}
+      for (const w of collectSplitViews()) {
+        if ((w.tabs || []).some((t) => targets.has(t)) && unsplitWrapper(w, "aph_send")) {
+          n++;
         }
       }
     } catch (e) {}
@@ -173,64 +122,32 @@
       if (!isValidId(current)) {
         return null;
       }
-      let sel = null;
-      try {
-        sel = (gBrowser && gBrowser.selectedTab) || null;
-      } catch (e) {
-        return null;
-      }
+      const sel = gBrowser?.selectedTab || null;
       if (!sel) {
-        return null;
-      }
-      let tabs = [];
-      try {
-        tabs = Array.from((gBrowser && gBrowser.tabs) || []);
-      } catch (e) {
         return null;
       }
       let best = null;
       let bestViewed = -1;
-      for (const t of tabs) {
-        try {
-          if (!t || t.closing || t === sel || t.pinned || t.hidden) {
-            continue;
-          }
-          if (t.splitview) {
-            continue;
-          }
-          try {
-            if (typeof isRestoringTab === "function" && isRestoringTab(t)) {
-              continue;
-            }
-          } catch (e) {}
-          let tag = null;
-          try {
-            tag = typeof rawWs === "function" ? rawWs(t) : null;
-          } catch (e) {
-            tag = null;
-          }
-          if (tag !== current) {
-            continue;
-          }
-          let spec = "";
-          try {
-            spec =
-              (t.linkedBrowser &&
-                t.linkedBrowser.currentURI &&
-                t.linkedBrowser.currentURI.spec) ||
-              "";
-          } catch (e) {
-            spec = "";
-          }
-          if (!spec || spec === "about:opentabs") {
-            continue;
-          }
-          const viewed = readSplitLastViewed(t);
-          if (viewed > bestViewed) {
-            bestViewed = viewed;
-            best = t;
-          }
-        } catch (e) {}
+      for (const t of Array.from(gBrowser?.tabs || [])) {
+        if (!t || t.closing || t === sel || t.pinned || t.hidden || t.splitview) {
+          continue;
+        }
+        if (typeof isRestoringTab === "function" && isRestoringTab(t)) {
+          continue;
+        }
+        const tag = typeof rawWs === "function" ? rawWs(t) : null;
+        if (tag !== current) {
+          continue;
+        }
+        const spec = t.linkedBrowser?.currentURI?.spec || "";
+        if (!spec || spec === "about:opentabs") {
+          continue;
+        }
+        const viewed = readSplitLastViewed(t);
+        if (viewed > bestViewed) {
+          bestViewed = viewed;
+          best = t;
+        }
       }
       return best;
     } catch (e) {
@@ -240,23 +157,11 @@
 
   // Selected tab may anchor a split (mirrors stock addTabSplitView).
   function canSmartSplit() {
-    try {
-      if (!nativeSplitAvailable() || !splitPrefOn()) {
-        return false;
-      }
-      let sel = null;
-      try {
-        sel = (gBrowser && gBrowser.selectedTab) || null;
-      } catch (e) {
-        return false;
-      }
-      if (!sel || sel.closing || sel.hidden || sel.pinned || sel.splitview) {
-        return false;
-      }
-      return true;
-    } catch (e) {
+    if (!nativeSplitAvailable() || !splitPrefOn()) {
       return false;
     }
+    const sel = gBrowser?.selectedTab || null;
+    return !!sel && !sel.closing && !sel.hidden && !sel.pinned && !sel.splitview;
   }
 
   // Hotkey/palette toggle: separate when the selected tab is split,
@@ -272,10 +177,8 @@
       if (!canSmartSplit()) {
         return { action: "noop", reason: "not-splittable" };
       }
-      let sel = null;
-      try {
-        sel = (gBrowser && gBrowser.selectedTab) || null;
-      } catch (e) {
+      const sel = gBrowser?.selectedTab || null;
+      if (!sel) {
         return { action: "noop", reason: "no-selected" };
       }
       const partner = splitCandidate();
@@ -285,20 +188,14 @@
             insertBefore: sel,
             trigger: "aph_hotkey",
           });
-          try {
-            splitLog(`split ws=${current} with=${readSplitLastViewed(partner)}`);
-          } catch (_e) {}
-          return { action: "split" };
         } catch (e) {
           return { action: "noop", reason: "split-failed" };
         }
+        splitLog(`split ws=${current} with=${readSplitLastViewed(partner)}`);
+        return { action: "split" };
       }
       try {
-        if (
-          typeof BrowserCommands !== "undefined" &&
-          BrowserCommands &&
-          typeof BrowserCommands.addTabSplitView === "function"
-        ) {
+        if (typeof BrowserCommands?.addTabSplitView === "function") {
           BrowserCommands.addTabSplitView();
           return { action: "picker" };
         }
@@ -310,11 +207,7 @@
   }
 
   function separateActiveSplit() {
-    try {
-      return unsplitWrapper(selectedSplitView(), "aph_palette");
-    } catch (e) {
-      return false;
-    }
+    return unsplitWrapper(selectedSplitView(), "aph_palette");
   }
 
   function reverseActiveSplit() {
@@ -332,39 +225,18 @@
   // whether a smart split is possible, and the partner title for the
   // "Split with Last Tab" row.
   function splitState() {
+    const state = { inSplit: false, canSplit: false, candidateTitle: "", candidateUrl: "" };
     try {
-      const inSplit = !!selectedSplitView();
-      const state = { inSplit, canSplit: false, candidateTitle: "", candidateUrl: "" };
-      if (inSplit) {
-        return state;
-      }
-      if (!canSmartSplit()) {
+      state.inSplit = !!selectedSplitView();
+      if (state.inSplit || !canSmartSplit()) {
         return state;
       }
       state.canSplit = true;
-      try {
-        const partner = splitCandidate();
-        if (partner) {
-          let spec = "";
-          try {
-            spec =
-              (partner.linkedBrowser &&
-                partner.linkedBrowser.currentURI &&
-                partner.linkedBrowser.currentURI.spec) ||
-              "";
-          } catch (e) {
-            spec = "";
-          }
-          state.candidateUrl = spec;
-          try {
-            state.candidateTitle = partner.label || spec || "Untitled";
-          } catch (e) {
-            state.candidateTitle = spec || "Untitled";
-          }
-        }
-      } catch (e) {}
-      return state;
-    } catch (e) {
-      return { inSplit: false, canSplit: false, candidateTitle: "", candidateUrl: "" };
-    }
+      const partner = splitCandidate();
+      if (partner) {
+        state.candidateUrl = partner.linkedBrowser?.currentURI?.spec || "";
+        state.candidateTitle = partner.label || state.candidateUrl || "Untitled";
+      }
+    } catch (e) {}
+    return state;
   }

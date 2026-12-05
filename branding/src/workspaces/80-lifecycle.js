@@ -1,8 +1,6 @@
   // Stamp fresh tabs (restored keep theirs); inherit a
-  // grouped sibling's tag. Tabs armed for container repair are skipped —
-  // the deferred repair either swaps them (still empty) or stamps them
-  // (navigated away). Pinned tabs keep a dormant tag for eventual unpin,
-  // but visibility ignores it (pins are global).
+  // grouped sibling's tag. Pinned tabs keep a dormant tag for eventual
+  // unpin, but visibility ignores it (pins are global).
   function stampTab(tab) {
     if (!tab || rawWs(tab)) {
       return false;
@@ -12,11 +10,6 @@
     // workspace (3->2 scramble); onTabRestored stamps once settled.
     try {
       if (typeof isRestoringTab === "function" && isRestoringTab(tab)) {
-        return false;
-      }
-    } catch (ex) {}
-    try {
-      if (tab.__aphRepairArmed) {
         return false;
       }
     } catch (ex) {}

@@ -10,8 +10,43 @@
   // pattern, reimplemented here — the palette bundle is a separate scope).
   // XUL hosts need createXULElement (HTML-namespaced duds never render);
   // everything fails silent so a missing tabContextMenu never breaks chrome.
-  // popupshowing BUBBLES from nested menupopups: only handle showings that
-  // originate on our own menupopup (dock-menu pattern).
+  // popupshowing BUBBLES from nested menupopups, so one dispatcher owns the
+  // listener and only forwards events that originate on the menu itself.
+  // Later modules register their builders here instead of stacking listeners;
+  // isolated test loads fall back to a direct listener.
+  const tabMenuHandlers = [];
+  let tabMenuListener = null;
+
+  function onTabContextMenuShowing(e) {
+    if (!e || e.target !== e.currentTarget) {
+      return;
+    }
+    for (const handler of tabMenuHandlers) {
+      try {
+        handler(e);
+      } catch (err) {}
+    }
+  }
+
+  function registerTabMenuHandler(handler) {
+    if (typeof handler !== "function") {
+      return;
+    }
+    tabMenuHandlers.push(handler);
+    const menu = document.getElementById("tabContextMenu");
+    if (menu && !tabMenuListener) {
+      tabMenuListener = onTabContextMenuShowing;
+      menu.addEventListener?.("popupshowing", tabMenuListener);
+    }
+  }
+
+  function unregisterTabMenuHandler(handler) {
+    const i = tabMenuHandlers.indexOf(handler);
+    if (i !== -1) {
+      tabMenuHandlers.splice(i, 1);
+    }
+  }
+
   let moveMenuItems = [];
 
   function clearMenuItems(items) {
@@ -232,15 +267,8 @@
 
   function onMoveMenuShowing(e) {
     try {
-      const menu = (e && (e.currentTarget || e.target)) || null;
+      const menu = e?.currentTarget;
       if (!menu || typeof menu.appendChild !== "function") {
-        return;
-      }
-      try {
-        if (!e || e.target !== menu) {
-          return;
-        }
-      } catch (err) {
         return;
       }
       clearMoveMenu();
@@ -432,25 +460,21 @@
   }
 
   function cleanupMoveMenu() {
-    try {
-      clearMoveMenu();
-    } catch (e) {}
-    try {
-      const menu = document.getElementById("tabContextMenu");
-      if (menu) {
-        menu.removeEventListener("popupshowing", onMoveMenuShowing);
-      }
-    } catch (e) {}
+    clearMoveMenu();
+    unregisterTabMenuHandler(onMoveMenuShowing);
+    if (tabMenuListener) {
+      document.getElementById("tabContextMenu")?.removeEventListener?.(
+        "popupshowing",
+        tabMenuListener
+      );
+      tabMenuListener = null;
+    }
+    tabMenuHandlers.length = 0;
   }
 
   function initMoveMenu() {
     try {
-      const menu = document.getElementById("tabContextMenu");
-      if (menu && typeof menu.addEventListener === "function") {
-        menu.addEventListener("popupshowing", onMoveMenuShowing);
-      }
-    } catch (e) {}
-    try {
+      registerTabMenuHandler(onMoveMenuShowing);
       window.addEventListener("unload", cleanupMoveMenu, { once: true });
     } catch (e) {}
   }

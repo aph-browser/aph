@@ -45,7 +45,7 @@ desktop.ini
 *~
 *.swp
 
-# Generated bundles (built from branding/src/ via build_assets.py / esbuild)
+# Generated bundles (built from branding/src/ via build_assets.py)
 branding/workspaces.js
 branding/command-palette.js
 

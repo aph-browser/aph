@@ -34,7 +34,7 @@
     try {
       spec = String(specHint || tab.linkedBrowser?.currentURI?.spec || "");
     } catch (e) {}
-      if (bound && spec && !/^about:/.test(spec) && cid !== bound) {
+      if (bound && spec && !spec.startsWith("about:") && cid !== bound) {
         let rep = null;
         try {
           rep = gBrowser.addTrustedTab(spec, { userContextId: bound });
@@ -234,7 +234,7 @@
         routeTab(tab, m.ws);
       } catch (e) {}
     },
-    onStateChange(aBrowser, aWebProgress, aRequest, aStateFlags, aStatus) {
+    onStateChange(aBrowser, aWebProgress, aRequest, aStateFlags, _aStatus) {
       try {
         let stateStart = 1; // nsIWebProgressListener.STATE_START
         let stateIsDocument = 0x20000; // ...STATE_IS_DOCUMENT

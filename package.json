@@ -4,10 +4,9 @@
   "description": "Aph browser chrome scripts and toolchain",
   "scripts": {
     "build": "python3 scripts/build_assets.py",
-    "lint": "oxlint"
+    "lint": "oxlint branding/workspaces.js branding/command-palette.js"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0",
     "oxlint": "^0.15.11"
   }
 }

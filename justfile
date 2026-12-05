@@ -51,12 +51,18 @@ lint:
     uv tool run ruff check scripts/ tests_py/
     uv tool run ruff format --check scripts/ tests_py/
 
+# JS lint on the built bundles (sources share one IIFE scope per bundle,
+# so per-file oxlint only false-positives on cross-file references —
+# lint the concatenated output that actually ships)
+lint-js:
+    npx oxlint branding/workspaces.js branding/command-palette.js
+
 # Python unit tests (omni helpers, xhtml injection, patcher, bundles)
 test-py:
     uv run --group dev pytest tests_py/ -q
 
-# All static gates: lint + asset freshness + python + node harness tests
-check: lint check-assets test-py test
+# All static gates: lint + asset freshness + JS lint + python + node harness tests
+check: lint check-assets lint-js test-py test
 
 # Download latest Betterfox and merge with Aph overrides into config/default-prefs.js
 # (injected into browser/omni.ja defaults/preferences/firefox.js on rebrand)

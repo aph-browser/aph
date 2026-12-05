@@ -19,7 +19,14 @@
     "Cc": "readonly",
     "Ci": "readonly",
     "Cr": "readonly",
-    "gURLBar": "readonly"
+    "gURLBar": "readonly",
+    "PlacesUtils": "readonly",
+    "URL": "readonly",
+    "IOUtils": "readonly",
+    "Components": "readonly",
+    "BrowserCommands": "readonly",
+    "navigator": "readonly",
+    "PathUtils": "readonly"
   },
   "rules": {
     "no-undef": "error",
